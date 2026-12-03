@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TypoPaint — Colorful Letter Painting</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --panel: rgba(12, 12, 16, 0.82);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f5f7fa;
+      --muted: #9aa3b2;
+      --accent: #6c8cff;
+      --accent-hover: #8aa3ff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #000000;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    header {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      padding: 12px 14px;
+      background: var(--panel);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.85);
+      gap: 10px;
+      z-index: 30;
+      width: 236px;
+      transition: width 0.2s ease;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .toggle-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 7px;
+      padding: 3px 8px;
+      font-size: 0.72rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .toggle-btn:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    header.collapsed .controls {
+      display: none;
+    }
+
+    header.collapsed {
+      width: auto;
+      padding: 8px 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.94rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-badge {
+      background: linear-gradient(135deg, #ff6b6b, #ffd93d, #6bcb77, #4d96ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-family: "Courier New", monospace;
+      font-weight: 900;
+      font-size: 1.15rem;
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 2px 0;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .control-group label {
+      white-space: nowrap;
+    }
+
+    input[type="range"] {
+      width: 96px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    select, input[type="text"] {
+      background: rgba(0, 0, 0, 0.75);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 0.76rem;
+      outline: none;
+      max-width: 118px;
+    }
+
+    select:focus, input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+
+    input[type="checkbox"] {
+      accent-color: var(--accent);
+      cursor: pointer;
+      width: 15px;
+      height: 15px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn {
+      flex: 1;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    #fileInput {
+      display: none;
+    }
+
+    main {
+      width: 100vw;
+      height: 100vh;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000000;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      cursor: crosshair;
+      max-width: 98vw;
+      max-height: 98vh;
+    }
+
+    .drop-overlay {
+      position: fixed;
+      inset: 16px;
+      border: 2px dashed var(--accent);
+      border-radius: 16px;
+      background: rgba(0, 0, 0, 0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      font-weight: 600;
+      color: var(--accent-hover);
+      pointer-events: none;
+      z-index: 50;
+      backdrop-filter: blur(8px);
+    }
+
+    .drop-overlay.active {
+      display: flex;
+    }
+
+    .hint {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      color: var(--muted);
+      pointer-events: none;
+      backdrop-filter: blur(10px);
+      z-index: 20;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <header id="controlPanel">
+    <div class="header-top">
+      <div class="brand">
+        <span class="brand-badge">Aa#</span>
+        <span>TypoPaint</span>
+      </div>
+      <button class="toggle-btn" id="toggleBtn" title="Minimize/Expand">Hide</button>
+    </div>
+
+    <div class="controls">
+      <button class="btn" id="uploadBtn">Upload Image</button>
+      <input type="file" id="fileInput" accept="image/*" />
+
+      <div class="divider"></div>
+
+      <div class="control-group">
+        <label for="sizeSlider">Density</label>
+        <input type="range" id="sizeSlider" min="4" max="16" value="7" />
+      </div>
+
+      <div class="control-group">
+        <label for="brightnessSlider">Brightness</label>
+        <input type="range" id="brightnessSlider" min="8" max="22" value="14" />
+      </div>
+
+      <div class="control-group">
+        <label for="radiusSlider">Scramble Size</label>
+        <input type="range" id="radiusSlider" min="50" max="260" value="130" />
+      </div>
+
+      <div class="control-group">
+        <label for="modeSelect">Physics</label>
+        <select id="modeSelect">
+          <option value="layered">Layered Swirl</option>
+          <option value="ripple">Ripple Wave</option>
+          <option value="vortex">Vortex</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="charsetSelect">Letters</label>
+        <select id="charsetSelect">
+          <option value="alpha">A-Z Letters</option>
+          <option value="ascii">ASCII (@#%*+=-.)</option>
+          <option value="custom">Custom Text</option>
+        </select>
+      </div>
+      <input type="text" id="customText" value="PAINTING" style="display:none; width:100%; max-width:none;" />
+
+      <div class="control-group">
+        <label for="glowToggle">Neon Glow</label>
+        <input type="checkbox" id="glowToggle" />
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="btn-row">
+        <button class="btn btn-secondary" id="burstBtn">Wave Burst</button>
+        <button class="btn btn-secondary" id="saveBtn">Save PNG</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="stage">
+    <canvas id="paintCanvas"></canvas>
+    <div class="drop-overlay" id="dropOverlay">Drop your image anywhere to paint with letters</div>
+    <div class="hint">Drag &amp; drop an image or glide your cursor for layered letter physics</div>
+  </main>
+
+  <script>
+    const canvas = document.getElementById("paintCanvas");
+    const ctx = canvas.getContext("2d");
+    const fileInput = document.getElementById("fileInput");
+    const uploadBtn = document.getElementById("uploadBtn");
+    const sizeSlider = document.getElementById("sizeSlider");
+    const brightnessSlider = document.getElementById("brightnessSlider");
+    const radiusSlider = document.getElementById("radiusSlider");
+    const modeSelect = document.getElementById("modeSelect");
+    const charsetSelect = document.getElementById("charsetSelect");
+    const customText = document.getElementById("customText");
+    const glowToggle = document.getElementById("glowToggle");
+    const burstBtn = document.getElementById("burstBtn");
+    const saveBtn = document.getElementById("saveBtn");
+    const dropOverlay = document.getElementById("dropOverlay");
+    const controlPanel = document.getElementById("controlPanel");
+    const toggleBtn = document.getElementById("toggleBtn");
+
+    toggleBtn.addEventListener("click", () => {
+      controlPanel.classList.toggle("collapsed");
+      toggleBtn.textContent = controlPanel.classList.contains("collapsed") ? "Show" : "Hide";
+    });
+
+    const CHARSETS = {
+      alpha: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",
+      ascii: "@#%&*+=-:. ",
+    };
+
+    const BG_COLOR = "#000000";
+
+    let currentImage = null;
+    let particles = [];
+    let pointer = { x: -9999, y: -9999, active: false };
+    let letterSize = parseInt(sizeSlider.value, 10);
+    let brightnessBoost = parseInt(brightnessSlider.value, 10) / 10;
+    let scrambleRadius = parseInt(radiusSlider.value, 10);
+    let physicsMode = modeSelect.value;
+    let neonGlow = glowToggle.checked;
+
+    function getCharset() {
+      if (charsetSelect.value === "custom") {
+        return customText.value.trim() || "PAINT";
+      }
+      return CHARSETS[charsetSelect.value];
+    }
+
+    function createDemoImage() {
+      const off = document.createElement("canvas");
+      off.width = 1200;
+      off.height = 750;
+      const octx = off.getContext("2d");
+
+      const grad = octx.createLinearGradient(0, 0, off.width, off.height);
+      grad.addColorStop(0, "#ff4d6d");
+      grad.addColorStop(0.28, "#ffbe0b");
+      grad.addColorStop(0.55, "#06d6a0");
+      grad.addColorStop(0.8, "#118ab2");
+      grad.addColorStop(1, "#8338ec");
+      octx.fillStyle = grad;
+      octx.fillRect(0, 0, off.width, off.height);
+
+      const blobs = [
+        { x: 320, y: 260, r: 170, c: "rgba(255, 255, 255, 0.35)" },
+        { x: 850, y: 420, r: 220, c: "rgba(15, 23, 42, 0.35)" },
+        { x: 600, y: 220, r: 130, c: "rgba(255, 214, 10, 0.45)" },
+        { x: 480, y: 530, r: 150, c: "rgba(255, 0, 110, 0.4)" },
+      ];
+      for (const b of blobs) {
+        octx.beginPath();
+        octx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        octx.fillStyle = b.c;
+        octx.fill();
+      }
+
+      const img = new Image();
+      img.onload = () => {
+        currentImage = img;
+        buildParticles();
+      };
+      img.src = off.toDataURL();
+    }
+
+    function buildParticles() {
+      if (!currentImage) return;
+
+      const maxW = Math.floor(window.innerWidth * 0.96);
+      const maxH = Math.floor(window.innerHeight * 0.96);
+      const scale = Math.min(maxW / currentImage.width, maxH / currentImage.height);
+
+      const width = Math.max(100, Math.floor(currentImage.width * scale));
+      const height = Math.max(100, Math.floor(currentImage.height * scale));
+
+      canvas.width = width;
+      canvas.height = height;
+
+      const off = document.createElement("canvas");
+      off.width = width;
+      off.height = height;
+      const octx = off.getContext("2d");
+      octx.drawImage(currentImage, 0, 0, width, height);
+      const imgData = octx.getImageData(0, 0, width, height).data;
+
+      particles = [];
+      const step = letterSize;
+      const charset = getCharset();
+      let charIndex = 0;
+
+      for (let y = Math.floor(step / 2); y < height; y += step) {
+        for (let x = Math.floor(step / 2); x < width; x += step) {
+          const idx = (y * width + x) * 4;
+          const r = Math.min(255, Math.round(imgData[idx] * brightnessBoost));
+          const g = Math.min(255, Math.round(imgData[idx + 1] * brightnessBoost));
+          const b = Math.min(255, Math.round(imgData[idx + 2] * brightnessBoost));
+          const a = imgData[idx + 3];
+
+          if (a < 20) continue;
+
+          const brightness = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+          let ch;
+          if (charsetSelect.value === "ascii") {
+            const ci = Math.floor((1 - brightness) * (charset.length - 1));
+            ch = charset[Math.max(0, Math.min(charset.length - 1, ci))];
+          } else {
+            ch = charset[charIndex % charset.length];
+            charIndex++;
+          }
+
+          if (ch === " ") continue;
+
+          particles.push({
+            homeX: x,
+            homeY: y,
+            x,
+            y,
+            vx: 0,
+            vy: 0,
+            angle: 0,
+            vAngle: 0,
+            char: ch,
+            displayChar: ch,
+            color: `rgb(${r}, ${g}, ${b})`,
+            scrambleTimer: 0,
+          });
+        }
+      }
+    }
+
+    function triggerBurst() {
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        const dx = p.x - cx;
+        const dy = p.y - cy;
+        const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+        const force = 14 + Math.random() * 8;
+        p.vx += (dx / dist) * force + (-dy / dist) * 5;
+        p.vy += (dy / dist) * force + (dx / dist) * 5;
+        p.vAngle += (Math.random() - 0.5) * 0.25;
+      }
+    }
+
+    function animate() {
+      ctx.fillStyle = BG_COLOR;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.font = `bold ${letterSize}px "Courier New", monospace`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      const charset = getCharset();
+      const radiusSq = scrambleRadius * scrambleRadius;
+
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+
+        if (pointer.active) {
+          const dx = p.x - pointer.x;
+          const dy = p.y - pointer.y;
+          const distSq = dx * dx + dy * dy;
+
+          if (distSq < radiusSq && distSq > 0.01) {
+            const dist = Math.sqrt(distSq);
+            const t = 1 - dist / scrambleRadius; // 1 at center, 0 at edge
+            const smoothT = t * t * (3 - 2 * t); // smoothstep for silky layers
+            const nx = dx / dist;
+            const ny = dy / dist;
+            const tx = -ny; // tangential swirl vector
+            const ty = nx;
+
+            if (physicsMode === "layered") {
+              // Inner core scatters outward, middle swirls, outer ripples gently
+              const radial = smoothT * 3.4;
+              const swirl = smoothT * (1 - smoothT * 0.4) * 3.2;
+              p.vx += nx * radial + tx * swirl;
+              p.vy += ny * radial + ty * swirl;
+              p.vAngle += smoothT * 0.08;
+            } else if (physicsMode === "ripple") {
+              const wave = Math.sin(dist * 0.08) * smoothT * 4.0;
+              p.vx += nx * wave;
+              p.vy += ny * wave;
+              p.vAngle += wave * 0.02;
+            } else if (physicsMode === "vortex") {
+              const pull = smoothT * 1.4;
+              const spin = smoothT * 4.5;
+              p.vx += tx * spin - nx * pull;
+              p.vy += ty * spin - ny * pull;
+              p.vAngle += smoothT * 0.12;
+            }
+
+            if (p.scrambleTimer <= 0 && t > 0.35 && Math.random() < 0.18) {
+              p.displayChar = charset[Math.floor(Math.random() * charset.length)];
+              p.scrambleTimer = 16;
+            }
+          }
+        }
+
+        // Super-smooth spring & damping
+        const spring = 0.065;
+        const damping = 0.87;
+
+        p.vx += (p.homeX - p.x) * spring;
+        p.vy += (p.homeY - p.y) * spring;
+        p.vx *= damping;
+        p.vy *= damping;
+
+        p.x += p.vx;
+        p.y += p.vy;
+
+        p.vAngle += (0 - p.angle) * 0.08;
+        p.vAngle *= 0.86;
+        p.angle += p.vAngle;
+
+        if (p.scrambleTimer > 0) {
+          p.scrambleTimer--;
+          if (p.scrambleTimer === 0) {
+            p.displayChar = p.char;
+          }
+        }
+
+        const disp = Math.abs(p.x - p.homeX) + Math.abs(p.y - p.homeY);
+        const scale = 1 + Math.min(0.45, disp * 0.008);
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        if (Math.abs(p.angle) > 0.004) {
+          ctx.rotate(p.angle);
+        }
+        if (scale > 1.01) {
+          ctx.scale(scale, scale);
+        }
+        if (neonGlow) {
+          ctx.shadowColor = p.color;
+          ctx.shadowBlur = 6;
+        }
+        ctx.fillStyle = p.color;
+        ctx.fillText(p.displayChar, 0, 0);
+        ctx.restore();
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    function loadFile(file) {
+      if (!file || !file.type.startsWith("image/")) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          currentImage = img;
+          buildParticles();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    uploadBtn.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", (e) => loadFile(e.target.files[0]));
+
+    sizeSlider.addEventListener("input", () => {
+      letterSize = parseInt(sizeSlider.value, 10);
+      buildParticles();
+    });
+
+    brightnessSlider.addEventListener("input", () => {
+      brightnessBoost = parseInt(brightnessSlider.value, 10) / 10;
+      buildParticles();
+    });
+
+    radiusSlider.addEventListener("input", () => {
+      scrambleRadius = parseInt(radiusSlider.value, 10);
+    });
+
+    modeSelect.addEventListener("change", () => {
+      physicsMode = modeSelect.value;
+    });
+
+    charsetSelect.addEventListener("change", () => {
+      customText.style.display = charsetSelect.value === "custom" ? "block" : "none";
+      buildParticles();
+    });
+
+    customText.addEventListener("input", buildParticles);
+
+    glowToggle.addEventListener("change", () => {
+      neonGlow = glowToggle.checked;
+    });
+
+    burstBtn.addEventListener("click", triggerBurst);
+
+    saveBtn.addEventListener("click", () => {
+      const link = document.createElement("a");
+      link.download = "letter-painting.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    });
+
+    canvas.addEventListener("mousemove", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      pointer.x = (e.clientX - rect.left) * scaleX;
+      pointer.y = (e.clientY - rect.top) * scaleY;
+      pointer.active = true;
+    });
+
+    canvas.addEventListener("mouseleave", () => {
+      pointer.active = false;
+    });
+
+    canvas.addEventListener("touchmove", (e) => {
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const touch = e.touches[0];
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      pointer.x = (touch.clientX - rect.left) * scaleX;
+      pointer.y = (touch.clientY - rect.top) * scaleY;
+      pointer.active = true;
+    }, { passive: false });
+
+    canvas.addEventListener("touchend", () => {
+      pointer.active = false;
+    });
+
+    let dragCounter = 0;
+    window.addEventListener("dragenter", (e) => {
+      e.preventDefault();
+      dragCounter++;
+      dropOverlay.classList.add("active");
+    });
+
+    window.addEventListener("dragover", (e) => {
+      e.preventDefault();
+    });
+
+    window.addEventListener("dragleave", (e) => {
+      e.preventDefault();
+      dragCounter--;
+      if (dragCounter <= 0) {
+        dragCounter = 0;
+        dropOverlay.classList.remove("active");
+      }
+    });
+
+    window.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dragCounter = 0;
+      dropOverlay.classList.remove("active");
+      if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        loadFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      if (currentImage) buildParticles();
+    });
+
+    createDemoImage();
+    animate();
+  </script>
+</body>
+</html>
