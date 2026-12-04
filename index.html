@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -21,7 +22,8 @@
       padding: 0;
     }
 
-    html, body {
+    html,
+    body {
       width: 100%;
       height: 100%;
       background: #000000;
@@ -133,7 +135,8 @@
       cursor: pointer;
     }
 
-    select, input[type="text"] {
+    select,
+    input[type="text"] {
       background: rgba(0, 0, 0, 0.75);
       color: var(--text);
       border: 1px solid var(--border);
@@ -144,7 +147,8 @@
       max-width: 118px;
     }
 
-    select:focus, input[type="text"]:focus {
+    select:focus,
+    input[type="text"]:focus {
       border-color: var(--accent);
     }
 
@@ -257,6 +261,7 @@
     }
   </style>
 </head>
+
 <body>
   <header id="controlPanel">
     <div class="header-top">
@@ -489,7 +494,10 @@
       }
     }
 
+    let time = 0;
+
     function animate() {
+      time += 0.025;
       ctx.fillStyle = BG_COLOR;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -502,6 +510,18 @@
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
+
+        // Subtle ambient living wave so the picture breathes constantly
+        const waveX = Math.sin(time + p.homeY * 0.025) * 1.4;
+        const waveY = Math.cos(time * 0.85 + p.homeX * 0.025) * 1.4;
+        const targetX = p.homeX + waveX;
+        const targetY = p.homeY + waveY;
+
+        // Occasional subtle letter shimmer
+        if (p.scrambleTimer <= 0 && Math.random() < 0.0025) {
+          p.displayChar = charset[Math.floor(Math.random() * charset.length)];
+          p.scrambleTimer = 22;
+        }
 
         if (pointer.active) {
           const dx = p.x - pointer.x;
@@ -544,12 +564,12 @@
           }
         }
 
-        // Super-smooth spring & damping
+        // Super-smooth spring & damping toward living target
         const spring = 0.065;
         const damping = 0.87;
 
-        p.vx += (p.homeX - p.x) * spring;
-        p.vy += (p.homeY - p.y) * spring;
+        p.vx += (targetX - p.x) * spring;
+        p.vy += (targetY - p.y) * spring;
         p.vx *= damping;
         p.vy *= damping;
 
@@ -710,4 +730,5 @@
     animate();
   </script>
 </body>
+
 </html>
